@@ -1,6 +1,6 @@
 # Engineering Case Study — Devfolio Advisor
 
-> **Live App & Public Workbench**: [devfolio-advisor.vercel.app/demo](https://devfolio-advisor-sheng-wei-tsais-projects.vercel.app/demo) (no sign-in required)  
+> **Live App & Public Workbench**: [devfolio-advisor.vercel.app/demo](https://devfolio-advisor.vercel.app/demo) (no sign-in required)  
 > **28-Second Computer-in-Use Demo**: [`docs/demo/devfolio-advisor-demo.mp4`](./demo/devfolio-advisor-demo.mp4)  
 > **Stack**: Next.js 16.4 (App Router + Turbopack + `proxy.ts`), TypeScript 5, React 19, Anthropic Claude Sonnet 4.6, Supabase PostgreSQL, Octokit, Tailwind CSS v4, Node Native Test Runner
 

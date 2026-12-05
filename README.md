@@ -2,7 +2,7 @@
 
 AI-powered portfolio intelligence with **evidence-checked code reviews**. Inspect a synthetic repository in the zero-auth **Public Review Workbench (`/demo`)**, or connect your GitHub account to get actionable feedback from three `claude-sonnet-4-6` advisors (**Frontend Engineer**, **Backend Architect**, and **UX/UI Designer**).
 
-- **Public Workbench (no sign-in)**: [`/demo`](https://devfolio-advisor-sheng-wei-tsais-projects.vercel.app/demo)
+- **Public Workbench (no sign-in)**: [`devfolio-advisor.vercel.app/demo`](https://devfolio-advisor.vercel.app/demo)
 - **28-Second Computer-in-Use Demo**: [`docs/demo/devfolio-advisor-demo.mp4`](docs/demo/devfolio-advisor-demo.mp4)
 - **Engineering Case Study (Architecture + 6 Real Challenges Solved)**: [`docs/ENGINEERING_CASE_STUDY.md`](docs/ENGINEERING_CASE_STUDY.md)
 - **Workbench Decision Record**: [`docs/review-workbench.md`](docs/review-workbench.md)
