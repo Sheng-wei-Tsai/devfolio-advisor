@@ -21,12 +21,14 @@
   --purple: #a855f7;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+@layer base {
+  * { box-sizing: border-box; }
+}
 
 body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
-  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-family: var(--font-mono), 'JetBrains Mono', 'Fira Code', monospace;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
@@ -105,7 +107,7 @@ body {
 .workbench-auth:hover, .workbench-text-button:hover { color: var(--neon); }
 .workbench-hero { display: grid; grid-template-columns: 1fr 320px; gap: 56px; align-items: end; padding: 64px 0 48px; }
 .workbench-eyebrow, .workbench-section-label { color: var(--neon); font-size: 10px; letter-spacing: .12em; margin-bottom: 18px; }
-.workbench-hero h1 { font-family: Arial, sans-serif; font-size: clamp(36px, 4.3vw, 62px); font-weight: 600; letter-spacing: -.055em; line-height: 1.06; }
+.workbench-hero h1 { font-family: var(--font-display), 'Space Grotesk', system-ui, sans-serif; font-size: clamp(36px, 4.3vw, 62px); font-weight: 600; letter-spacing: -.045em; line-height: 1.06; }
 .workbench-hero h1 span { color: var(--neon); }
 .workbench-intro { max-width: 600px; color: var(--workbench-muted); font-size: 13px; line-height: 1.9; margin-top: 24px; }
 .workbench-context { border-left: 1px solid var(--border-bright); padding-left: 24px; font-size: 11px; line-height: 1.8; }

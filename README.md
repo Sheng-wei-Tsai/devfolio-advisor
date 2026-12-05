@@ -1,24 +1,30 @@
 # DEVFOLIO/ADVISOR
 
-AI-powered portfolio intelligence for developers. Connect your GitHub account and get sharp, actionable feedback on your repositories from three expert AI advisors: Frontend Engineer, Backend Architect, and UX/UI Designer.
+AI-powered portfolio intelligence with **evidence-checked code reviews**. Inspect a synthetic repository in the zero-auth **Public Review Workbench (`/demo`)**, or connect your GitHub account to get actionable feedback from three `claude-sonnet-4-6` advisors (**Frontend Engineer**, **Backend Architect**, and **UX/UI Designer**).
+
+- **Public Workbench (no sign-in)**: [`/demo`](https://devfolio-advisor-sheng-wei-tsais-projects.vercel.app/demo)
+- **28-Second Computer-in-Use Demo**: [`docs/demo/devfolio-advisor-demo.mp4`](docs/demo/devfolio-advisor-demo.mp4)
+- **Engineering Case Study (Architecture + 6 Real Challenges Solved)**: [`docs/ENGINEERING_CASE_STUDY.md`](docs/ENGINEERING_CASE_STUDY.md)
+- **Workbench Decision Record**: [`docs/review-workbench.md`](docs/review-workbench.md)
+
+![Devfolio Advisor Public Review Workbench](docs/demo/devfolio-advisor-poster.png)
 
 ## Features
 
-- **Public review workbench** — `/demo` lets visitors inspect synthetic code, edit authored sample reviews, run six output-contract checks, complete tasks and download Markdown without signing in or making a live AI call.
-- **Reproducible evaluation** — shared TypeScript checks, negative tests and a CLI fixture runner. These validate structure and file references, not model accuracy.
-- **GitHub OAuth** — authenticate and pull your 5 most recent repositories
-- **3 AI Advisors** — each powered by Claude Sonnet, specialized in Frontend, Backend, or UX/UI
-- **Streaming responses** — real-time AI analysis streamed to the UI
-- **Checklist panel** — track portfolio improvements per repository (persisted in Supabase)
-- **Terminal-style UI** — dark cyberpunk aesthetic built with Tailwind CSS + Framer Motion
+- **Public review workbench (`/demo`)** — inspect synthetic source excerpts, switch across Frontend / Backend / UX perspectives, edit authored sample reviews, run six deterministic output-contract checks, trigger a flawed review to watch fabricated file paths fail (`lib/redis.ts`), complete tasks, and export a Markdown report without signing in or making a live AI call.
+- **Deterministic output-contract evaluation** — shared TypeScript evaluator (`lib/evaluateReview.ts`) powers the browser workbench, 13 Node unit tests, a CI fixture runner (`npm run eval`), and non-breaking contract metadata headers (`X-Devfolio-Contract-Passed`, `X-Devfolio-Contract-Score`) on live `/api/analyze` responses.
+- **GitHub OAuth + bounded code snapshots** — pulls recent repositories and fetches up to 12 prioritized source files (`18,000`-char budget, 8-second timeout) for grounded reviews.
+- **3 specialized Claude Sonnet 4.6 advisors** — retry-backed non-streaming analysis (`messages.create` with exponential backoff on `529` overload spikes) for reliable serverless execution.
+- **Accumulating action checklist** — stable title-slug keys merge new recommendations without wiping completed tasks, persisted in `localStorage` and synced to Supabase.
+- **Hardened API boundaries** — `proxy.ts` gates `/dashboard/*`, protected API routes (`/api/analyze`, `/api/checklist`, `/api/results`) enforce HTTP-only `gh_token` authentication (`401`), and `npm audit` reports **0 vulnerabilities**.
 
 ## Tech Stack
 
-- [Next.js 15](https://nextjs.org/) (App Router)
-- [Anthropic Claude](https://www.anthropic.com/) (`claude-sonnet-4-6`) for AI analysis
-- [Supabase](https://supabase.com/) for checklist persistence
-- [Framer Motion](https://www.framer.com/motion/) for animations
-- [Tailwind CSS v4](https://tailwindcss.com/)
+- **Framework**: [Next.js 16.4](https://nextjs.org/) (App Router, Turbopack, `proxy.ts`) + React 19 + TypeScript 5
+- **AI**: [Anthropic Claude](https://www.anthropic.com/) (`claude-sonnet-4-6`)
+- **Database**: [Supabase](https://supabase.com/) (PostgreSQL persistence)
+- **Styling & Fonts**: Tailwind CSS v4, Framer Motion, self-hosted `next/font/google` (`JetBrains Mono` + `Space Grotesk`)
+- **Testing & CI**: Node built-in test runner (`node --test`), CLI fixture evaluator, ESLint 9 flat config, GitHub Actions
 
 ## Getting Started
 
@@ -32,7 +38,7 @@ npm install
 
 ### 2. Set up environment variables
 
-Copy the example file and fill in your keys:
+Copy the example file and fill in your keys (not required to run `/demo`, `npm test`, or `npm run eval`):
 
 ```bash
 cp .env.local.example .env.local
@@ -44,44 +50,29 @@ cp .env.local.example .env.local
 | `GITHUB_CLIENT_SECRET` | GitHub OAuth App client secret |
 | `NEXT_PUBLIC_SUPABASE_URL` | Your Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous/public key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-side API routes only) |
 | `ANTHROPIC_API_KEY` | Anthropic API key |
 | `NEXT_PUBLIC_APP_URL` | App base URL (e.g. `http://localhost:3000`) |
 
-**GitHub OAuth App setup:**
-1. Go to [github.com/settings/developers](https://github.com/settings/developers) → OAuth Apps → New OAuth App
-2. Set callback URL to `{NEXT_PUBLIC_APP_URL}/api/auth/github/callback`
-
-**Supabase setup:**
-1. Create a project at [supabase.com](https://supabase.com)
-2. Run `supabase/schema.sql` in the SQL Editor to create the checklist table
-
-### 3. Run the dev server
+### 3. Run locally
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000) or jump directly to the zero-auth workbench at [http://localhost:3000/demo](http://localhost:3000/demo).
 
-Use **Node 22**. To explore the public workbench, open [http://localhost:3000/demo](http://localhost:3000/demo). Its interactions do not call GitHub, Anthropic or Supabase. The existing authenticated application still needs the environment configuration above.
-
-## Validation and engineering decisions
+## Validation & Quality Gates
 
 ```bash
-npm test       # evaluator regression tests, including fabricated citations
-npm run eval   # authored fixture expectations; nonzero exit on regression
-npm run build  # production compilation and type checks
+npm test          # 13 unit & negative tests (fabricated citations, duplicate titles, 6th-entry cap)
+npm run eval      # 4 authored fixture expectations (nonzero exit on regression)
+npm run lint      # ESLint 9 flat config (Next 16 core-web-vitals + TypeScript)
+npx tsc --noEmit  # Strict TypeScript check
+npm run build     # Next.js 16 Turbopack production build
 ```
 
-See [the workbench decision record](docs/review-workbench.md) for architecture, tradeoffs and limitations. The new evaluator runs in the demo and CLI; it does not gate the existing model endpoint. The demo uses authored samples, not live model output, and task completion lasts for the current page session.
-
-## How It Works
-
-1. User authenticates via GitHub OAuth — access token is stored in an HTTP-only cookie
-2. Dashboard fetches the user's 5 most recently updated repos via GitHub API
-3. Selecting a repo + advisor persona sends a request to `/api/analyze`
-4. The API streams a Claude response back using the Anthropic SDK
-5. Checklist items are saved per user/repo in Supabase with Row Level Security
+See [docs/ENGINEERING_CASE_STUDY.md](docs/ENGINEERING_CASE_STUDY.md) for the full problem/solution walkthrough and [docs/review-workbench.md](docs/review-workbench.md) for contract limitations.
 
 ## License
 

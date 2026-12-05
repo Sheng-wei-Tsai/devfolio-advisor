@@ -4,9 +4,9 @@ import Link from "next/link";
 
 const lines = [
   { text: "initializing devfolio-advisor...", delay: 0 },
-  { text: "loading ai advisors: frontend, backend, ux/ui", delay: 0.4 },
-  { text: "connecting to github api...", delay: 0.8 },
-  { text: "ready. authenticate to begin.", delay: 1.2 },
+  { text: "loading ai advisors: frontend, backend, ux/ui (claude-sonnet-4-6)", delay: 0.12 },
+  { text: "loading deterministic 6-check output-contract evaluator...", delay: 0.24 },
+  { text: "ready. launch the public workbench or connect github.", delay: 0.36 },
 ];
 
 export default function HomePage() {
@@ -14,24 +14,24 @@ export default function HomePage() {
     <main className="min-h-screen flex flex-col items-center justify-center p-8" style={{ backgroundColor: "var(--bg-primary)" }}>
       {/* Logo */}
       <motion.div
-        initial={{ opacity: 0, y: -20 }}
+        initial={{ opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mb-12 text-center"
+        className="mb-10 text-center"
       >
         <div className="neon-text text-4xl font-bold tracking-widest mb-2">
           DEVFOLIO<span style={{ color: "var(--text-secondary)" }}>/</span>ADVISOR
         </div>
         <div style={{ color: "var(--text-secondary)", fontSize: "0.75rem", letterSpacing: "0.2em" }}>
-          AI-POWERED PORTFOLIO INTELLIGENCE
+          AI PORTFOLIO INTELLIGENCE · EVIDENCE-CHECKED CODE REVIEWS
         </div>
       </motion.div>
 
       {/* Terminal window */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
+        initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 0.1 }}
-        className="card w-full max-w-lg"
+        transition={{ delay: 0.05 }}
+        className="card w-full max-w-xl"
         style={{ border: "1px solid var(--border-bright)" }}
       >
         {/* Terminal header */}
@@ -43,11 +43,11 @@ export default function HomePage() {
         </div>
 
         {/* Terminal body */}
-        <div className="p-6 space-y-2">
+        <div className="p-6 space-y-2.5">
           {lines.map((line, i) => (
             <motion.div
               key={i}
-              initial={{ opacity: 0, x: -10 }}
+              initial={{ opacity: 0, x: -8 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: line.delay }}
               className="text-sm prompt"
@@ -60,27 +60,41 @@ export default function HomePage() {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 1.6 }}
-            className="pt-4"
+            transition={{ delay: 0.5 }}
+            className="pt-5"
           >
-            <Link
-              href="/api/auth/github"
-              className="inline-flex items-center gap-3 px-6 py-3 text-sm font-medium transition-all duration-200 neon-border"
-              style={{
-                backgroundColor: "var(--neon-glow)",
-                color: "var(--neon)",
-                border: "1px solid var(--neon)",
-                borderRadius: "2px",
-                letterSpacing: "0.1em",
-              }}
-            >
-              <GitHubIcon />
-              AUTHENTICATE WITH GITHUB
-            </Link>
-            <p className="mt-5 text-sm">
-              <Link href="/demo" className="home-demo-link">Explore the review workbench →</Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/demo"
+                className="inline-flex items-center gap-2 px-5 py-3 text-xs font-bold transition-all duration-200 neon-border"
+                style={{
+                  backgroundColor: "var(--neon)",
+                  color: "var(--bg-primary)",
+                  border: "1px solid var(--neon)",
+                  borderRadius: "2px",
+                  letterSpacing: "0.1em",
+                }}
+              >
+                LAUNCH PUBLIC WORKBENCH ↗
+              </Link>
+              <Link
+                href="/api/auth/github"
+                className="inline-flex items-center gap-2.5 px-5 py-3 text-xs font-medium transition-all duration-200"
+                style={{
+                  backgroundColor: "var(--neon-glow)",
+                  color: "var(--neon)",
+                  border: "1px solid var(--border-bright)",
+                  borderRadius: "2px",
+                  letterSpacing: "0.08em",
+                }}
+              >
+                <GitHubIcon />
+                CONNECT GITHUB
+              </Link>
+            </div>
+            <p className="mt-4 text-xs" style={{ color: "var(--text-secondary)" }}>
+              Public workbench needs no sign-in — inspect synthetic code, run 6 output-contract checks, and test fabricated citation detection locally.
             </p>
-            <p className="mt-2 text-xs" style={{ color: "var(--text-secondary)" }}>No sign-in · inspect sample code and run review checks</p>
           </motion.div>
         </div>
       </motion.div>
@@ -89,11 +103,11 @@ export default function HomePage() {
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 2 }}
-        className="mt-8 flex gap-8 text-xs"
+        transition={{ delay: 0.65 }}
+        className="mt-8 flex flex-wrap justify-center gap-6 text-xs"
         style={{ color: "var(--text-muted)", letterSpacing: "0.1em" }}
       >
-        {["FRONTEND ADVISOR", "BACKEND ADVISOR", "UX/UI ADVISOR"].map((label) => (
+        {["FRONTEND ADVISOR", "BACKEND ADVISOR", "UX/UI ADVISOR", "6-CHECK EVALUATOR"].map((label) => (
           <div key={label} className="flex items-center gap-2">
             <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: "var(--neon)" }} />
             {label}

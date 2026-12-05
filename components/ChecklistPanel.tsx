@@ -1,5 +1,5 @@
 "use client";
-import { Fragment, useState, useEffect, useCallback } from "react";
+import { Fragment, useState, useEffect } from "react";
 import { motion } from "framer-motion";
 // AnimatePresence removed — detail always visible now
 import type { ChecklistItem } from "@/lib/extractChecklist";
@@ -41,43 +41,52 @@ export default function ChecklistPanel({
   const [completed, setCompleted] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
 
-  const loadChecklist = useCallback(() => {
-    setLoading(true);
+  useEffect(() => {
+    let cancelled = false;
 
-    // 1. Try localStorage first (instant, always available)
-    try {
-      const savedItems = localStorage.getItem(`checklist-items-${repoId}`);
-      const savedDone = localStorage.getItem(`checklist-done-${repoId}`);
-      if (savedItems) {
-        const parsed = JSON.parse(savedItems);
-        // Validate shape — old items had {label} not {title,detail}; clear if stale
-        const valid = Array.isArray(parsed) && parsed.every((it: unknown) =>
-          it && typeof it === "object" && "title" in (it as object) && typeof (it as { title: unknown }).title === "string"
-        );
-        if (valid) {
-          setItems(parsed);
-          setCompleted(savedDone ? JSON.parse(savedDone) : {});
-          setLoading(false);
-          return;
+    async function loadChecklist() {
+      // 1. Try localStorage first (instant, always available)
+      try {
+        const savedItems = localStorage.getItem(`checklist-items-${repoId}`);
+        const savedDone = localStorage.getItem(`checklist-done-${repoId}`);
+        if (savedItems) {
+          const parsed = JSON.parse(savedItems);
+          // Validate shape — old items had {label} not {title,detail}; clear if stale
+          const valid = Array.isArray(parsed) && parsed.every((it: unknown) =>
+            it && typeof it === "object" && "title" in (it as object) && typeof (it as { title: unknown }).title === "string"
+          );
+          if (valid) {
+            if (!cancelled) {
+              setItems(parsed);
+              setCompleted(savedDone ? JSON.parse(savedDone) : {});
+              setLoading(false);
+            }
+            return;
+          }
+          // Stale shape — clear both keys
+          localStorage.removeItem(`checklist-items-${repoId}`);
+          localStorage.removeItem(`checklist-done-${repoId}`);
         }
-        // Stale shape — clear both keys
-        localStorage.removeItem(`checklist-items-${repoId}`);
-        localStorage.removeItem(`checklist-done-${repoId}`);
+      } catch { /* ignore */ }
+
+      // 2. Fall back to Supabase
+      try {
+        const r = await fetch(`/api/checklist?repoId=${repoId}`);
+        const data = await r.json();
+        if (!cancelled) {
+          setItems(data.items ?? []);
+          setCompleted(data.completed ?? {});
+        }
+      } catch {
+        // ignore network failures
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-    } catch { /* ignore */ }
+    }
 
-    // 2. Fall back to Supabase
-    fetch(`/api/checklist?repoId=${repoId}`)
-      .then((r) => r.json())
-      .then((data) => {
-        setItems(data.items ?? []);
-        setCompleted(data.completed ?? {});
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [repoId]);
-
-  useEffect(() => { loadChecklist(); }, [loadChecklist, refreshKey]);
+    void loadChecklist();
+    return () => { cancelled = true; };
+  }, [repoId, refreshKey]);
 
   const toggle = (key: string) => {
     const next = { ...completed, [key]: !completed[key] };

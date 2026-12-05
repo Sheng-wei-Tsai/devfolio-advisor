@@ -3,3 +3,6 @@
 node_modules/
 .eval-build/
 graphify-out/
+.DS_Store
+tsconfig.tsbuildinfo
+.vercel/

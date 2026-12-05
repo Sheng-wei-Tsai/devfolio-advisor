@@ -1,13 +1,26 @@
 import { NextRequest } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { SYSTEM_PROMPTS, buildUserPrompt, Persona } from "@/lib/advisors";
+import { evaluateReview } from "@/lib/evaluateReview";
 import { rateLimit } from "@/lib/rateLimit";
 import { fetchRepoCode } from "@/lib/repoCode";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 const VALID_PERSONAS = new Set(["frontend", "backend", "ux"]);
 
+function getAnthropicClient() {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    throw new Error("ANTHROPIC_API_KEY is not configured");
+  }
+  return new Anthropic({ apiKey });
+}
+
+function extractSnapshotPaths(codeSnapshot: string): string[] {
+  return [...codeSnapshot.matchAll(/^### (.+)$/gm)].map((match) => match[1].trim());
+}
+
 async function createWithRetry(
+  anthropic: Anthropic,
   params: Parameters<typeof anthropic.messages.create>[0],
   retries = 3
 ): Promise<string> {
@@ -30,6 +43,11 @@ async function createWithRetry(
 }
 
 export async function POST(req: NextRequest) {
+  const token = req.cookies.get("gh_token")?.value;
+  if (!token) {
+    return new Response("Authentication required.", { status: 401 });
+  }
+
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const { ok } = rateLimit(ip, 10, 60_000);
   if (!ok) {
@@ -55,22 +73,33 @@ export async function POST(req: NextRequest) {
   }
 
   // Fetch code with hard 8s timeout
-  const token = req.cookies.get("gh_token")?.value;
-  const codeSnapshot = token
-    ? await Promise.race([
-        fetchRepoCode(repo.full_name, repo.default_branch, token).catch(() => ""),
-        new Promise<string>((r) => setTimeout(() => r(""), 8000)),
-      ])
-    : "";
+  const codeSnapshot = await Promise.race([
+    fetchRepoCode(repo.full_name, repo.default_branch, token).catch(() => ""),
+    new Promise<string>((r) => setTimeout(() => r(""), 8000)),
+  ]);
 
   try {
-    const text = await createWithRetry({
+    const anthropic = getAnthropicClient();
+    const text = await createWithRetry(anthropic, {
       model: "claude-sonnet-4-6",
       max_tokens: 800,
       system: SYSTEM_PROMPTS[persona],
       messages: [{ role: "user", content: buildUserPrompt(repo, persona, codeSnapshot) }],
     });
-    return new Response(text, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+
+    const headers: Record<string, string> = {
+      "Content-Type": "text/plain; charset=utf-8",
+    };
+
+    const snapshotPaths = extractSnapshotPaths(codeSnapshot);
+    if (snapshotPaths.length > 0) {
+      const evaluation = evaluateReview(text, persona, snapshotPaths);
+      const passedCount = evaluation.checks.filter((check) => check.passed).length;
+      headers["X-Devfolio-Contract-Passed"] = String(evaluation.passed);
+      headers["X-Devfolio-Contract-Score"] = `${passedCount}/${evaluation.checks.length}`;
+    }
+
+    return new Response(text, { headers });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Unknown error";
     const isOverloaded = msg.includes("overloaded");

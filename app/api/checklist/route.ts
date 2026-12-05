@@ -2,17 +2,30 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { extractChecklistItems, mergeChecklistItems, type ChecklistItem, type ChecklistCategory } from "@/lib/extractChecklist";
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+function getServiceSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key);
+}
+
+function isAuthenticated(req: NextRequest): boolean {
+  return Boolean(req.cookies.get("gh_token")?.value);
+}
 
 export type { ChecklistItem };
 
 // GET — fetch saved items + completion state for a repo
 export async function GET(req: NextRequest) {
+  if (!isAuthenticated(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const repoId = req.nextUrl.searchParams.get("repoId");
   if (!repoId) return NextResponse.json({ items: [], completed: {} });
+
+  const supabase = getServiceSupabase();
+  if (!supabase) return NextResponse.json({ items: [], completed: {} });
 
   const { data, error } = await supabase
     .from("repo_checklist")
@@ -34,6 +47,10 @@ export async function GET(req: NextRequest) {
 
 // POST — extract checklist items from analyses and save to DB
 export async function POST(req: NextRequest) {
+  if (!isAuthenticated(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { repoId, analyses } = await req.json() as {
     repoId: string;
     analyses: Record<ChecklistCategory, string>;
@@ -44,6 +61,11 @@ export async function POST(req: NextRequest) {
   }
 
   const newItems = extractChecklistItems(analyses);
+
+  const supabase = getServiceSupabase();
+  if (!supabase) {
+    return NextResponse.json({ items: newItems, warning: "Supabase not configured" });
+  }
 
   // Load existing items + completion state, then merge
   const { data: existing } = await supabase
@@ -71,11 +93,18 @@ export async function POST(req: NextRequest) {
 
 // PATCH — toggle completion state for an item
 export async function PATCH(req: NextRequest) {
+  if (!isAuthenticated(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { repoId, completed } = await req.json() as {
     repoId: string;
     completed: Record<string, boolean>;
   };
   if (!repoId) return NextResponse.json({ error: "Missing repoId" }, { status: 400 });
+
+  const supabase = getServiceSupabase();
+  if (!supabase) return NextResponse.json({ ok: false, warning: "Supabase not configured" });
 
   await supabase
     .from("repo_checklist")
